@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SYSTEM // AWAKENING 2027</title>
+<style>
+:root{--bg:#090909;--panel:#111;--line:#292929;--muted:#888;--text:#f2f2f2;--white:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:28px 6vw 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap}
+.eyebrow{font-size:11px;letter-spacing:3px;color:#999}.brand{font-size:clamp(23px,4vw,36px);font-weight:850;letter-spacing:2px;margin:5px 0}
+header small{color:var(--muted)}main{max-width:1100px;margin:auto;padding:25px 5vw 60px}
+.grid{display:grid;grid-template-columns:1.3fr 1fr;gap:16px}.panel{background:var(--panel);border:1px solid var(--line);padding:20px;border-radius:12px;margin-bottom:16px}
+h2{font-size:13px;letter-spacing:2px;margin:0 0 16px;color:#bbb}.level{font-size:48px;font-weight:850;line-height:1}.muted{color:var(--muted)}.bar{height:8px;background:#292929;border-radius:20px;overflow:hidden;margin:12px 0}.fill{height:100%;background:#eee;width:0;transition:width .2s}
+.stats{display:flex;gap:24px;flex-wrap:wrap;margin-top:16px}.stat strong{display:block;font-size:22px}.stat span{font-size:11px;color:var(--muted);letter-spacing:1px}
+.quest{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #242424}.quest:last-child{border:0}.quest input{accent-color:white;width:18px;height:18px}.quest label{flex:1}.done label{text-decoration:line-through;color:#777}
+button,input{font:inherit}button{background:#eee;color:#111;border:0;border-radius:7px;padding:9px 13px;font-weight:700;cursor:pointer}button.secondary{background:#222;color:#eee;border:1px solid #444}button.danger{background:#211818;color:#ffbaba;border:1px solid #593333}
+input[type=text]{background:#090909;color:white;border:1px solid #444;border-radius:7px;padding:10px;min-width:0;flex:1}
+.add{display:flex;gap:8px;margin-top:14px}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.attribute{padding:12px;border:1px solid #292929;border-radius:8px}.attribute strong{float:right}
+footer{color:#666;text-align:center;font-size:11px;letter-spacing:1px;margin-top:24px}
+@media(max-width:700px){.grid{grid-template-columns:1fr}.panel{padding:16px}.two{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div><div class="eyebrow">PERSONAL DEVELOPMENT PROTOCOL / 2027</div><div class="brand">SYSTEM // AWAKENING</div><small>Become the person you said you would become.</small></div><div class="eyebrow" id="today"></div></header>
+<main>
+<div class="grid">
+<section class="panel"><h2>PLAYER STATUS</h2><div class="muted">CURRENT RANK</div><div class="level" id="rank">E</div><div class="muted">LEVEL <b id="level">1</b> · <span id="xp">0</span> XP</div><div class="bar"><div class="fill" id="xpbar"></div></div><small class="muted" id="next">100 XP to next level</small>
+<div class="stats"><div class="stat"><strong id="doneCount">0</strong><span>QUESTS CLEARED</span></div><div class="stat"><strong id="streak">0</strong><span>DAY STREAK</span></div><div class="stat"><strong id="todayCount">0</strong><span>TODAY</span></div></div></section>
+<section class="panel"><h2>DAILY DIRECTIVE</h2><p>Small actions. Repeated daily. Real progress.</p><p class="muted">Clear your quests to earn XP. Every 100 XP raises your level.</p><button class="secondary" onclick="addDefaults()">RESTORE STARTER QUESTS</button></section>
+</div>
+<section class="panel"><h2>DAILY QUESTS</h2><div id="quests"></div><div class="add"><input id="newQuest" type="text" placeholder="Add a custom quest…"><button onclick="addQuest()">ADD +</button></div></section>
+<div class="grid">
+<section class="panel"><h2>PLAYER ATTRIBUTES</h2><div class="two" id="attrs"></div></section>
+<section class="panel"><h2>ACHIEVEMENTS</h2><div id="achievements" class="muted">Complete quests to unlock achievements.</div></section>
+</div>
+<section class="panel"><h2>SYSTEM DATA</h2><button class="secondary" onclick="exportData()">EXPORT SAVE DATA</button> <button class="danger" onclick="resetData()">RESET ALL PROGRESS</button><p class="muted">Your progress is saved in this browser on this device.</p></section>
+<footer>SYSTEM AWAKENING // 2027 · CONSISTENCY OVER INTENSITY</footer>
+</main>
+<script>
+const starter=['Study with focus','Revise what I learned','Read for 20 minutes','Exercise or play a sport','Practice communication','Keep my space organised','Sleep on time'];
+let state=JSON.parse(localStorage.getItem('awakening2027')||'null')||{quests:starter.map((name,i)=>({id:i+1,name,done:false})),xp:0,level:1,history:[],attrs:{Knowledge:0,Discipline:0,Strength:0,Confidence:0,Creativity:0,Focus:0}};
+const today=()=>new Date().toISOString().slice(0,10);
+document.getElementById('today').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'}).toUpperCase();
+function save(){localStorage.setItem('awakening2027',JSON.stringify(state));render()}
+function render(){
+ document.getElementById('quests').innerHTML=state.quests.map(q=>`<div class="quest ${q.done?'done':''}"><input type="checkbox" ${q.done?'checked':''} onchange="toggle(${q.id},this.checked)"><label>${escapeHtml(q.name)}</label><span class="muted">+10 XP</span></div>`).join('');
+ document.getElementById('level').textContent=state.level;document.getElementById('xp').textContent=state.xp;document.getElementById('rank').textContent=state.level>=20?'S':state.level>=12?'A':state.level>=7?'B':state.level>=4?'C':state.level>=2?'D':'E';
+ document.getElementById('xpbar').style.width=(state.xp%100)+'%';document.getElementById('next').textContent=(100-state.xp%100)+' XP to next level';
+ document.getElementById('doneCount').textContent=state.history.length;document.getElementById('todayCount').textContent=state.quests.filter(q=>q.done).length;
+ let dates=[...new Set(state.history.map(x=>x.date))].sort().reverse(),st=0,d=new Date();if(dates[0]===today()||dates[0]===new Date(Date.now()-86400000).toISOString().slice(0,10)){for(let i=0;i<dates.length;i++){let want=new Date();want.setDate(want.getDate()-(dates[0]===today()?i:i+1));if(dates.includes(want.toISOString().slice(0,10)))st++;else break}}document.getElementById('streak').textContent=st;
+ document.getElementById('attrs').innerHTML=Object.entries(state.attrs).map(([k,v])=>`<div class="attribute">${k}<strong>${v}</strong></div>`).join('');
+ let a=[];if(state.history.length>=1)a.push('FIRST STEP — First quest cleared');if(state.history.length>=7)a.push('GETTING STARTED — 7 quests cleared');if(state.history.length>=30)a.push('CONSISTENT — 30 quests cleared');if(state.level>=5)a.push('RISING — Reached level 5');document.getElementById('achievements').textContent=a.length?a.join(' · '):'Complete quests to unlock achievements.';
+}
+function toggle(id,checked){let q=state.quests.find(x=>x.id===id);if(!q||q.done===checked)return;q.done=checked;if(checked){state.xp+=10;state.history.push({name:q.name,date:today()});let keys=Object.keys(state.attrs),key=keys[Math.floor(Math.random()*keys.length)];state.attrs[key]++;while(state.xp>=100){state.xp-=100;state.level++}}else{state.xp=Math.max(0,state.xp-10);let i=state.history.findIndex(x=>x.name===q.name&&x.date===today());if(i>=0)state.history.splice(i,1)}save()}
+function addQuest(){let el=document.getElementById('newQuest'),name=el.value.trim();if(!name)return;state.quests.push({id:Date.now(),name,done:false});el.value='';save()}
+function addDefaults(){let names=state.quests.map(q=>q.name);starter.forEach(name=>{if(!names.includes(name))state.quests.push({id:Date.now()+Math.random(),name,done:false})});save()}
+function resetData(){if(confirm('Reset all your XP, levels, quests and history?')){localStorage.removeItem('awakening2027');location.reload()}}
+function exportData(){let blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='awakening-2027-save.json';a.click();URL.revokeObjectURL(a.href)}
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+render();
+</script>
+</body></html>
